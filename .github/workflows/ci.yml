@@ -1,0 +1,81 @@
+name: CI — OLAP Tests & Web Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python-olap-tests:
+    name: Python ETL, Kimball Schema & OLAP Tests (DuckDB)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: requirements*.txt
+
+      - name: Instalar dependencias de desarrollo
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Materializar viasegura.duckdb desde los Parquet versionados
+        run: |
+          python - <<'EOF'
+          import duckdb
+          from etl.pipeline import ORDERED_TABLES, WAREHOUSE_DB_PATH, WAREHOUSE_PARQUET_DIR
+
+          WAREHOUSE_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+          con = duckdb.connect(str(WAREHOUSE_DB_PATH))
+          for table in ORDERED_TABLES:
+              pq = (WAREHOUSE_PARQUET_DIR / f"{table}.parquet").as_posix()
+              con.execute(f"CREATE OR REPLACE TABLE {table} AS SELECT * FROM read_parquet('{pq}')")
+          con.close()
+          print(f"Materializado {WAREHOUSE_DB_PATH} ({WAREHOUSE_DB_PATH.stat().st_size:,} bytes)")
+          EOF
+
+      - name: Ejecutar suite completa de 78 pruebas OLAP (pytest)
+        run: pytest -v
+
+  web-build-check:
+    name: Web TypeScript & Production Build Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Instalar dependencias npm
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Verificación estricta de tipos TypeScript
+        run: npx tsc --noEmit
+
+      - name: Build de producción (base /ViaSegura/)
+        env:
+          VITE_BASE_PATH: /ViaSegura/
+        run: npm run build

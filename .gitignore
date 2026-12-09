@@ -1,0 +1,51 @@
+# =============================================================================
+# VíaSegura — .gitignore
+# Mantiene el repositorio 100% autocontenido y reproducible (~850 KB de datos
+# analíticos versionados) excluyendo binarios pesados reproducibles por ETL.
+# =============================================================================
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# Frontend / Node.js
+web/node_modules/
+web/dist/
+web/.vite/
+*.tsbuildinfo
+
+# Variables de entorno y secretos locales
+.env
+.env.*
+!.env.example
+
+# Sistema operativo y logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+
+# Datos crudos pesados y archivo DuckDB local (reproducibles vía `python -m etl.pipeline`)
+data/raw/*.xlsx
+data/warehouse/viasegura.duckdb
+data/warehouse/viasegura.duckdb.wal
+data/warehouse/viasegura.duckdb.tmp
+
+# Artefactos analíticos compactos VERSIONADOS en Git (~850 KB totales)
+# para garantizar CI reproducible y despliegue zero-server en GitHub Pages:
+!data/warehouse/parquet/*.parquet
+!data/warehouse/metadata.json
+!data/geo/peru_departamentos.geojson
+!web/public/data/*.parquet
+!web/public/data/metadata.json
+!web/public/data/peru_departamentos.geojson

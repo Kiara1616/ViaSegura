@@ -1,0 +1,31 @@
+================================================================================
+ACTIVIDAD GRUPAL 02-U2: ONLINE ANALYTICAL PROCESSING (OLAP)
+Proyecto: VíaSegura — Observatorio OLAP de Siniestros Fatales en Perú (2021-2024)
+================================================================================
+
+1. APLICACIÓN OLAP EN VIVO (SaaS Zero-Server en GitHub Pages, sin AWS):
+   https://kiara1616.github.io/ViaSegura/
+
+2. REPOSITORIO PÚBLICO EN GITHUB (Código, ETL, SQL OLAP, 78 Tests y CI/CD):
+   https://github.com/Kiara1616/ViaSegura
+
+3. PIPELINE CI/CD AUTOMATIZADO (GitHub Actions — Tests + Deploy + Cron ONSV):
+   https://github.com/Kiara1616/ViaSegura/actions
+
+4. DOCUMENTACIÓN TÉCNICA DEL ALMACÉN KIMBALL Y OLAP:
+   - Arquitectura OLAP: https://github.com/Kiara1616/ViaSegura/blob/main/docs/ARQUITECTURA_OLAP.md
+   - Esquema Estrella:  https://github.com/Kiara1616/ViaSegura/blob/main/docs/ESQUEMA_ESTRELLA.md
+   - Diccionario Datos: https://github.com/Kiara1616/ViaSegura/blob/main/docs/DICCIONARIO_DATOS.md
+   - Consultas SQL:     https://github.com/Kiara1616/ViaSegura/blob/main/olap/queries.sql
+
+5. ARTÍCULO TÉCNICO PUBLICADO (Medium / Dev.to / Hashnode):
+   [PENDIENTE: pegar aquí la URL pública del artículo publicado desde ARTICLE_DRAFT.md]
+
+6. VIDEO DEMOSTRATIVO (<= 5:00 min en YouTube / TikTok / Facebook):
+   [PENDIENTE: pegar aquí la URL pública del video grabado con VIDEO_SCRIPT.md]
+
+7. INTEGRANTES DEL GRUPO:
+   - [PENDIENTE: Nombre completo del integrante 1]
+   - [PENDIENTE: Nombre completo del integrante 2]
+   - [PENDIENTE: Nombre completo del integrante 3]
+================================================================================

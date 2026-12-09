@@ -1,0 +1,226 @@
+{
+  "proyecto": "VíaSegura",
+  "descripcion": "Observatorio OLAP de Siniestros Fatales de Tránsito en Perú (2021-2024 consolidado + 2025 preliminar)",
+  "fuente": "Observatorio Nacional de Seguridad Vial (ONSV) - MTC / UPIAT-PNP",
+  "generado_utc": "2026-12-09T00:51:35Z",
+  "periodo_consolidado": "2021-2024",
+  "anio_preliminar": 2025,
+  "archivos_fuente": {
+    "siniestros_fatales.xlsx": {
+      "filas_raw": 9106,
+      "columnas": 27,
+      "tamano_bytes": 1519015,
+      "sha256": "4b815b6823cd558d55c8343ca0ab13023cbd63ef162c1c99b78e3dea4ae2762d"
+    },
+    "vehiculos.xlsx": {
+      "filas_raw": 12667,
+      "columnas": 25,
+      "tamano_bytes": 1763791,
+      "sha256": "4335dbcdcf9dc0d46acd81723b64765fd65a58a151579384c8d15cc22db68f04"
+    },
+    "personas.xlsx": {
+      "filas_raw": 25412,
+      "columnas": 32,
+      "tamano_bytes": 4203578,
+      "sha256": "6bd03aa2b8918147f31d69c0be031d7011aa5e0df840bf0c05d111ef97b1373d"
+    },
+    "peru_departamentos.geojson": {
+      "departamentos": 25,
+      "tamano_bytes": 139681,
+      "sha256": "3d34d5450a1b1f059eebdf7386e5b5d071a5063bf3679fcbbbc5314493791290"
+    }
+  },
+  "resumen_2021_2024": {
+    "siniestros": 8428,
+    "fallecidos": 10070,
+    "lesionados": 7256,
+    "vehiculos": 11743,
+    "vehiculos_danados": 7517,
+    "personas": 23502,
+    "personas_fallecidas": 10070,
+    "personas_lesionadas": 7249,
+    "letalidad_por_siniestro": 1.1948,
+    "tasa_letalidad_personas_pct": 42.85
+  },
+  "resumen_2025_preliminar": {
+    "siniestros": 678,
+    "fallecidos": 789,
+    "lesionados": 581,
+    "vehiculos": 924,
+    "vehiculos_danados": 486,
+    "personas": 1910,
+    "personas_fallecidas": 789,
+    "personas_lesionadas": 581,
+    "letalidad_por_siniestro": 1.1637,
+    "tasa_letalidad_personas_pct": 41.31
+  },
+  "resumen_total": {
+    "siniestros": 9106,
+    "fallecidos": 10859,
+    "lesionados": 7837,
+    "vehiculos": 12667,
+    "vehiculos_danados": 8003,
+    "personas": 25412,
+    "personas_fallecidas": 10859,
+    "personas_lesionadas": 7830,
+    "letalidad_por_siniestro": 1.1925,
+    "tasa_letalidad_personas_pct": 42.73
+  },
+  "resumen_por_anio": [
+    {
+      "anio": 2021,
+      "es_preliminar": false,
+      "siniestros": 2392,
+      "fallecidos": 2826,
+      "lesionados": 1914,
+      "vehiculos": 3434,
+      "vehiculos_danados": 2548,
+      "personas": 6502,
+      "letalidad_por_siniestro": 1.1814
+    },
+    {
+      "anio": 2022,
+      "es_preliminar": false,
+      "siniestros": 2480,
+      "fallecidos": 2970,
+      "lesionados": 1985,
+      "vehiculos": 3486,
+      "vehiculos_danados": 2235,
+      "personas": 6804,
+      "letalidad_por_siniestro": 1.1976
+    },
+    {
+      "anio": 2023,
+      "es_preliminar": false,
+      "siniestros": 2001,
+      "fallecidos": 2382,
+      "lesionados": 1829,
+      "vehiculos": 2729,
+      "vehiculos_danados": 1573,
+      "personas": 5689,
+      "letalidad_por_siniestro": 1.1904
+    },
+    {
+      "anio": 2024,
+      "es_preliminar": false,
+      "siniestros": 1555,
+      "fallecidos": 1892,
+      "lesionados": 1528,
+      "vehiculos": 2094,
+      "vehiculos_danados": 1161,
+      "personas": 4507,
+      "letalidad_por_siniestro": 1.2167
+    },
+    {
+      "anio": 2025,
+      "es_preliminar": true,
+      "siniestros": 678,
+      "fallecidos": 789,
+      "lesionados": 581,
+      "vehiculos": 924,
+      "vehiculos_danados": 486,
+      "personas": 1910,
+      "letalidad_por_siniestro": 1.1637
+    }
+  ],
+  "calidad_datos": {
+    "duplicados_resueltos": {
+      "siniestros": 0,
+      "vehiculos": 0,
+      "personas": 1,
+      "detalle_personas": [
+        {
+          "codigo_persona_original": "P-2023-04-103-1-2",
+          "codigo_persona_asignado": "P-2023-04-103-1-2#2",
+          "codigo_siniestro": "A-2023-04-103",
+          "codigo_vehiculo": "V-2023-04-103-2",
+          "tipo_persona": "PEATÓN",
+          "gravedad": "FALLECIDO",
+          "estrategia": "desambiguacion_clave_preservando_registro",
+          "motivo": "Clave natural duplicada en fuente ONSV asociada a un segundo vehículo del mismo siniestro; se desambiguó con sufijo determinístico para garantizar unicidad de PK y conciliación 100% exacta de fallecidos con fact_siniestros."
+        }
+      ]
+    },
+    "coordenadas": {
+      "total_siniestros": 9106,
+      "coordenadas_validas": 9106,
+      "coordenadas_invalidas": 0,
+      "cobertura_pct": 100.0,
+      "normalizadas_simbolo_grado": 1,
+      "bounding_box_peru": {
+        "lat_min": -18.5,
+        "lat_max": 0.2,
+        "lon_min": -81.6,
+        "lon_max": -68.4
+      }
+    },
+    "conciliacion_fuente": {
+      "fallecidos_siniestros": 10859,
+      "fallecidos_personas": 10859,
+      "diferencia_fallecidos": 0,
+      "lesionados_siniestros": 7837,
+      "lesionados_personas": 7830,
+      "diferencia_lesionados": 7,
+      "vehiculos_danados_nulos_imputados_cero": 2813,
+      "nota_lesionados": "Diferencia de fuente ONSV en 7 siniestros (2022 y 2024) donde la cabecera registra lesionados agregados sin registro nominal equivalente en personas.xlsx."
+    }
+  },
+  "tablas_parquet": {
+    "dim_tiempo": {
+      "filas": 1825,
+      "tamano_bytes": 11656,
+      "tamano_kb": 11.38
+    },
+    "dim_hora": {
+      "filas": 25,
+      "tamano_bytes": 1361,
+      "tamano_kb": 1.33
+    },
+    "dim_territorio": {
+      "filas": 1151,
+      "tamano_bytes": 12451,
+      "tamano_kb": 12.16
+    },
+    "dim_tipo_siniestro": {
+      "filas": 11,
+      "tamano_bytes": 772,
+      "tamano_kb": 0.75
+    },
+    "dim_via": {
+      "filas": 243,
+      "tamano_bytes": 2505,
+      "tamano_kb": 2.45
+    },
+    "dim_causa": {
+      "filas": 43,
+      "tamano_bytes": 1624,
+      "tamano_kb": 1.59
+    },
+    "dim_vehiculo": {
+      "filas": 213,
+      "tamano_bytes": 2555,
+      "tamano_kb": 2.5
+    },
+    "dim_persona_perfil": {
+      "filas": 361,
+      "tamano_bytes": 3051,
+      "tamano_kb": 2.98
+    },
+    "fact_siniestros": {
+      "filas": 9106,
+      "tamano_bytes": 236155,
+      "tamano_kb": 230.62
+    },
+    "fact_vehiculos": {
+      "filas": 12667,
+      "tamano_bytes": 146708,
+      "tamano_kb": 143.27
+    },
+    "fact_personas": {
+      "filas": 25412,
+      "tamano_bytes": 301423,
+      "tamano_kb": 294.36
+    }
+  },
+  "tamano_total_parquet_kb": 703.38
+}

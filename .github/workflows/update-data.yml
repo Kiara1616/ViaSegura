@@ -1,0 +1,54 @@
+name: Update Data — Snapshot Semanal ONSV
+
+on:
+  schedule:
+    # Todos los lunes a las 08:00 UTC (03:00 PET)
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-onsv-snapshot:
+    name: Descargar Excel ONSV, Ejecutar ETL y Validar Conciliación
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: requirements*.txt
+
+      - name: Instalar dependencias Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Descargar bases oficiales ONSV y reconstruir almacén Kimball
+        run: python -m etl.pipeline --download
+
+      - name: Validar integridad, esquema y 12 consultas OLAP antes de publicar
+        run: pytest -v
+
+      - name: Detectar cambios en artefactos Parquet y metadatos
+        id: check_changes
+        run: |
+          if [ -n "$(git status --porcelain data/warehouse/parquet/ data/warehouse/metadata.json web/public/data/)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar nuevo snapshot ONSV en main
+        if: steps.check_changes.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/warehouse/parquet/ data/warehouse/metadata.json web/public/data/
+          git commit -m "chore(data): actualizar snapshot ONSV"
+          git push
