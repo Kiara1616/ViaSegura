@@ -36,16 +36,16 @@
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.24);
+  background: rgba(148, 163, 184, 0.22);
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.42);
+  background: rgba(148, 163, 184, 0.38);
 }
 
 @layer components {
   .editorial-card {
-    @apply bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-editorial;
+    @apply bg-white dark:bg-[#181B22] border border-slate-200/90 dark:border-[#2A2F3A] rounded-2xl shadow-editorial;
   }
 
   .editorial-section-title {

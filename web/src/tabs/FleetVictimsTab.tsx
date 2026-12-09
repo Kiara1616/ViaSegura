@@ -508,12 +508,10 @@ export function FleetVictimsTab({ filters, isDark }: FleetVictimsTabProps) {
             <Layers className="w-5 h-5 text-[#0F4C81] dark:text-sky-400 shrink-0 mt-0.5" />
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Esquema Constelación Multi-Hecho (Prevención de Fan-Trap)
+                Análisis separado de Vehículos y Víctimas
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
-                Cada siniestro puede involucrar múltiples vehículos y múltiples personas. Por ello, los análisis de flota consultan directamente{' '}
-                <code className="font-mono font-semibold text-[#0F4C81] dark:text-sky-300">fact_vehiculos</code> y los análisis demográficos consultan{' '}
-                <code className="font-mono font-semibold text-[#0F4C81] dark:text-sky-300">fact_personas</code>, compartiendo las dimensiones conformadas sin jamás duplicar el conteo de fallecidos.
+                Un mismo siniestro fatal puede involucrar varios vehículos y varias personas. Por ello, los conteos de flota vehicular y el perfil demográfico de víctimas se presentan en sus propias unidades sin alterar ni duplicar el total de fallecidos.
               </p>
             </div>
           </div>
@@ -546,7 +544,7 @@ export function FleetVictimsTab({ filters, isDark }: FleetVictimsTabProps) {
         <div className="flex items-center gap-2 mb-3">
           <Car className="w-4 h-4 text-[#0F4C81] dark:text-sky-400" />
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Flota Vehicular Involucrada · <span className="font-mono">fact_vehiculos</span> ({formatInt(summaryStats.totalVeh)} unidades)
+            Flota Vehicular Involucrada ({formatInt(summaryStats.totalVeh)} unidades)
           </h3>
         </div>
 
@@ -614,7 +612,7 @@ export function FleetVictimsTab({ filters, isDark }: FleetVictimsTabProps) {
         <div className="flex items-center gap-2 mb-3">
           <Users className="w-4 h-4 text-[#C81E1E] dark:text-red-400" />
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Perfil Demográfico de Víctimas · <span className="font-mono">fact_personas</span> ({formatInt(summaryStats.totalPers)} personas · {formatInt(summaryStats.totalFall)} fallecidos)
+            Perfil Demográfico de Víctimas ({formatInt(summaryStats.totalPers)} personas · {formatInt(summaryStats.totalFall)} fallecidos)
           </h3>
         </div>
 

@@ -16,7 +16,6 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from olap.duckdb_service import (
-    GUIDED_QUERIES,
     PIVOT_COL_DIMS,
     PIVOT_METRICS,
     PIVOT_ROW_DIMS,
@@ -34,7 +33,6 @@ from olap.duckdb_service import (
     query_kpis,
     query_pivot_cube,
     query_temporal_drilldown,
-    run_readonly_sql,
 )
 
 # ---------------------------------------------------------------------------
@@ -47,107 +45,134 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-EDITORIAL_CSS = """
+EDITORIAL_CSS_LIGHT = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"] {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
+.stApp {
+    background-color: #F6F8FB;
+    color: #0F172A;
+}
 .block-container {
-    padding-top: 1.5rem;
+    padding-top: 1.25rem;
     padding-bottom: 2.5rem;
     max-width: 1320px;
 }
 #MainMenu, footer { visibility: hidden; }
 header[data-testid="stHeader"] { background: transparent; }
 
-.vs-header {
+.vs-hero {
+    background: linear-gradient(115deg, #09192F 0%, #0E3A64 52%, #1B6499 100%);
+    border-radius: 18px;
+    padding: 2rem 2.35rem;
+    color: #FFFFFF;
+    margin-bottom: 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 28px rgba(9, 25, 47, 0.14);
+}
+.vs-hero-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.25rem 0 1rem 0;
-    border-bottom: 1px solid #E2E8F0;
-    margin-bottom: 1.15rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.85rem;
 }
-.vs-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-.vs-logo {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: #0F4C81;
-    color: #FFFFFF;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+.vs-hero-kicker {
+    font-size: 0.72rem;
     font-weight: 700;
-    font-size: 1.05rem;
-    letter-spacing: -0.02em;
-}
-.vs-title {
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: #0F172A;
-    line-height: 1.15;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(186, 230, 253, 0.92);
     margin: 0;
 }
-.vs-subtitle {
-    font-size: 0.85rem;
-    color: #475569;
-    margin: 0.1rem 0 0 0;
-}
-.vs-repo-link {
-    font-size: 0.82rem;
+.vs-hero-link {
+    font-size: 0.78rem;
     font-weight: 600;
-    color: #334155 !important;
+    color: #FFFFFF !important;
     text-decoration: none !important;
-    border: 1px solid #CBD5E1;
-    background: #FFFFFF;
-    padding: 0.42rem 0.8rem;
-    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 0.34rem 0.82rem;
+    border-radius: 999px;
 }
-.vs-repo-link:hover {
-    border-color: #0F4C81;
-    color: #0F4C81 !important;
+.vs-hero-link:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+.vs-hero-title {
+    font-size: 2.85rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+    color: #FFFFFF;
+    margin: 0;
+}
+.vs-hero-lead {
+    font-size: 1.0rem;
+    color: rgba(241, 245, 249, 0.92);
+    margin: 0.7rem 0 0 0;
+    max-width: 680px;
+    line-height: 1.5;
+}
+.vs-hero-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.35rem;
+}
+.vs-hero-pill {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.38rem 0.9rem;
+    border-radius: 999px;
+}
+
+.vs-panorama-heading {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0.25rem 0 0.65rem 0;
+    letter-spacing: -0.015em;
 }
 
 .vs-kpi-card {
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    border-radius: 12px;
-    padding: 1rem 1.15rem;
-    min-height: 116px;
+    border-top: 2px solid #0F4C81;
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem;
+    min-height: 122px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 .vs-kpi-label {
-    font-size: 0.74rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: 0.80rem;
+    font-weight: 500;
     color: #64748B;
     margin-bottom: 0.35rem;
 }
 .vs-kpi-value {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 1.75rem;
-    font-weight: 600;
+    font-size: 1.95rem;
+    font-weight: 700;
     color: #0F172A;
-    line-height: 1.15;
+    line-height: 1.1;
 }
 .vs-kpi-value.danger {
     color: #B91C1C;
 }
 .vs-kpi-sub {
-    font-size: 0.80rem;
+    font-size: 0.78rem;
     color: #64748B;
-    margin-top: 0.3rem;
+    margin-top: 0.38rem;
 }
 
 .vs-prelim-note {
@@ -159,28 +184,6 @@ header[data-testid="stHeader"] { background: transparent; }
     padding: 0.45rem 0.8rem;
     margin-top: 0.35rem;
     margin-bottom: 0.35rem;
-}
-
-.vs-section-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 12px;
-    padding: 1.15rem 1.25rem;
-    margin-bottom: 1rem;
-}
-
-.vs-tag {
-    display: inline-block;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.70rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    color: #0F4C81;
-    background: #EFF6FF;
-    border: 1px solid #BFDBFE;
-    border-radius: 6px;
-    padding: 0.12rem 0.45rem;
-    margin-right: 0.45rem;
 }
 
 .vs-footer {
@@ -195,20 +198,84 @@ header[data-testid="stHeader"] { background: transparent; }
 }
 </style>
 """
-st.markdown(EDITORIAL_CSS, unsafe_allow_html=True)
 
-NAVY = "#0F4C81"
-CRIMSON = "#C81E1E"
-AMBER = "#D97706"
-SLATE = "#475569"
-TEAL = "#0D9488"
-GRID_COLOR = "#E2E8F0"
+EDITORIAL_CSS_DARK = """
+<style>
+.stApp {
+    background-color: #111318 !important;
+    color: #F8FAFC !important;
+}
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #181B22 !important;
+    border-color: #2A2F3A !important;
+    border-radius: 14px !important;
+}
+.stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp span {
+    color: #E2E8F0;
+}
+.vs-panorama-heading {
+    color: #F8FAFC !important;
+}
+.vs-kpi-card {
+    background: #181B22 !important;
+    border: 1px solid #2A2F3A !important;
+    border-top: 2px solid #2B7AB8 !important;
+}
+.vs-kpi-label, .vs-kpi-sub {
+    color: #94A3B8 !important;
+}
+.vs-kpi-value {
+    color: #F8FAFC !important;
+}
+.vs-kpi-value.danger {
+    color: #F87171 !important;
+}
+.vs-prelim-note {
+    color: #FDE68A !important;
+    background: rgba(180, 83, 9, 0.22) !important;
+    border-color: rgba(245, 158, 11, 0.45) !important;
+}
+.vs-footer {
+    border-top-color: #2A2F3A !important;
+    color: #94A3B8 !important;
+}
+button[data-baseweb="tab"] {
+    color: #94A3B8 !important;
+}
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #60A5FA !important;
+}
+div[data-baseweb="select"] > div, .stButton > button {
+    background-color: #1F242D !important;
+    border-color: #323946 !important;
+    color: #F1F5F9 !important;
+}
+</style>
+"""
+
+if "dark_mode" not in st.session_state:
+    st.session_state["dark_mode"] = False
+
+IS_DARK = bool(st.session_state["dark_mode"])
+st.markdown(EDITORIAL_CSS_LIGHT, unsafe_allow_html=True)
+if IS_DARK:
+    st.markdown(EDITORIAL_CSS_DARK, unsafe_allow_html=True)
+
+NAVY = "#4E9AF1" if IS_DARK else "#0F4C81"
+CRIMSON = "#F87171" if IS_DARK else "#C81E1E"
+AMBER = "#FBBF24" if IS_DARK else "#D97706"
+SLATE = "#94A3B8" if IS_DARK else "#475569"
+TEAL = "#2DD4BF" if IS_DARK else "#0D9488"
+GRID_COLOR = "rgba(148, 163, 184, 0.14)" if IS_DARK else "#E2E8F0"
+TEXT_COLOR = "#E2E8F0" if IS_DARK else "#0F172A"
+MAP_EMPTY_COLOR = "#222630" if IS_DARK else "#EEF2F7"
+MAP_BORDER_COLOR = "#384152" if IS_DARK else "#94A3B8"
 
 
 # ---------------------------------------------------------------------------
 # Recursos en caché
 # ---------------------------------------------------------------------------
-@st.cache_resource(show_spinner="Cargando modelo OLAP en DuckDB...")
+@st.cache_resource(show_spinner="Cargando observatorio VíaSegura...")
 def get_db() -> duckdb.DuckDBPyConnection:
     return create_connection()
 
@@ -239,12 +306,12 @@ def base_plotly_layout(
         "height": height,
         "paper_bgcolor": "rgba(0,0,0,0)",
         "plot_bgcolor": "rgba(0,0,0,0)",
-        "font": {"family": "Plus Jakarta Sans, sans-serif", "color": "#0F172A", "size": 12},
+        "font": {"family": "Plus Jakarta Sans, sans-serif", "color": TEXT_COLOR, "size": 12},
         "margin": {"l": 16, "r": margin_r, "t": 44 if title else 28, "b": 28},
-        "hoverlabel": {"bgcolor": "#0F172A", "font_color": "#FFFFFF", "font_size": 12},
+        "hoverlabel": {"bgcolor": "#181B22" if IS_DARK else "#0F172A", "font_color": "#FFFFFF", "font_size": 12},
     }
     if title:
-        layout["title"] = {"text": title, "font": {"size": 14, "color": "#0F172A"}, "x": 0.0}
+        layout["title"] = {"text": title, "font": {"size": 14, "color": TEXT_COLOR}, "x": 0.0}
     return layout
 
 
@@ -328,22 +395,38 @@ def step_temporal_level(delta: int) -> None:
     st.session_state["temporal_level"] = TEMPORAL_LEVEL_KEYS[new_idx]
 
 
+def toggle_dark_mode() -> None:
+    st.session_state["dark_mode"] = not st.session_state.get("dark_mode", False)
+
+
 # ---------------------------------------------------------------------------
-# Header minimalista
+# Encabezado Editorial Hero (estilo limpio, sin íconos genéricos)
 # ---------------------------------------------------------------------------
+_, mode_col = st.columns([5.2, 1.3])
+with mode_col:
+    st.button(
+        "Cambiar a modo claro" if IS_DARK else "Cambiar a modo oscuro",
+        on_click=toggle_dark_mode,
+        use_container_width=True,
+    )
+
 st.markdown(
     """
-    <div class="vs-header">
-        <div class="vs-brand">
-            <span class="vs-logo">VS</span>
-            <div>
-                <p class="vs-title">VíaSegura</p>
-                <p class="vs-subtitle">Observatorio de Siniestros Fatales de Tránsito · Perú</p>
-            </div>
+    <div class="vs-hero">
+        <div class="vs-hero-top">
+            <p class="vs-hero-kicker">OBSERVATORIO DE SEGURIDAD VIAL · PERÚ</p>
+            <a class="vs-hero-link" href="https://github.com/Kiara1616/ViaSegura" target="_blank" rel="noopener noreferrer">
+                GitHub · Repositorio ↗
+            </a>
         </div>
-        <a class="vs-repo-link" href="https://github.com/Kiara1616/ViaSegura" target="_blank" rel="noopener noreferrer">
-            GitHub · Código y Datos ↗
-        </a>
+        <h1 class="vs-hero-title">VíaSegura</h1>
+        <p class="vs-hero-lead">
+            Explora dónde, cuándo y cómo se concentran los siniestros fatales de tránsito en Perú, con el contexto de cada registro oficial.
+        </p>
+        <div class="vs-hero-pills">
+            <span class="vs-hero-pill">Datos oficiales ONSV · MTC</span>
+            <span class="vs-hero-pill">Cobertura: 2021–2024 (+ 2025* prelim.)</span>
+        </div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -478,15 +561,16 @@ if not active_filter.anios:
     st.stop()
 
 # ---------------------------------------------------------------------------
-# 4 Tarjetas KPI Ejecutivas (amplias y claras)
+# Panorama — 4 Tarjetas KPI Ejecutivas (amplias y limpias)
 # ---------------------------------------------------------------------------
 kpis = query_kpis(con, active_filter)
+st.markdown('<p class="vs-panorama-heading">Panorama</p>', unsafe_allow_html=True)
 k1, k2, k3, k4 = st.columns(4)
 with k1:
     st.markdown(
         f"""
         <div class="vs-kpi-card">
-            <div class="vs-kpi-label">Siniestros Fatales</div>
+            <div class="vs-kpi-label">Siniestros fatales</div>
             <div class="vs-kpi-value">{fmt_int(kpis["siniestros"])}</div>
             <div class="vs-kpi-sub">{kpis["pct_periodo"]:.1f}% del periodo</div>
         </div>
@@ -497,7 +581,7 @@ with k2:
     st.markdown(
         f"""
         <div class="vs-kpi-card">
-            <div class="vs-kpi-label">Personas Fallecidas</div>
+            <div class="vs-kpi-label">Personas fallecidas</div>
             <div class="vs-kpi-value danger">{fmt_int(kpis["fallecidos"])}</div>
             <div class="vs-kpi-sub">{kpis["letalidad"]:.2f} fallecidos por siniestro</div>
         </div>
@@ -508,7 +592,7 @@ with k3:
     st.markdown(
         f"""
         <div class="vs-kpi-card">
-            <div class="vs-kpi-label">Personas Lesionadas</div>
+            <div class="vs-kpi-label">Personas lesionadas</div>
             <div class="vs-kpi-value">{fmt_int(kpis["lesionados"])}</div>
             <div class="vs-kpi-sub">{kpis["lesionados_por_siniestro"]:.2f} lesionados por siniestro</div>
         </div>
@@ -519,7 +603,7 @@ with k4:
     st.markdown(
         f"""
         <div class="vs-kpi-card">
-            <div class="vs-kpi-label">Vehículos Involucrados</div>
+            <div class="vs-kpi-label">Vehículos involucrados</div>
             <div class="vs-kpi-value">{fmt_int(kpis["vehiculos"])}</div>
             <div class="vs-kpi-sub">{kpis["vehiculos_por_siniestro"]:.2f} vehículos por siniestro</div>
         </div>
@@ -530,15 +614,15 @@ with k4:
 st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
-# 5 Pestañas Analíticas OLAP
+# 5 Pestañas Analíticas
 # ---------------------------------------------------------------------------
-tab_resumen, tab_geo, tab_pivot, tab_flota, tab_consultas = st.tabs(
+tab_resumen, tab_geo, tab_pivot, tab_flota, tab_datos = st.tabs(
     [
         "Resumen y Evolución",
         "Mapa y Territorio",
-        "Cubo Pivot OLAP",
+        "Tabla Cruzada",
         "Flota y Víctimas",
-        "Consultas y Datos",
+        "Metodología y Datos",
     ]
 )
 
@@ -549,8 +633,8 @@ with tab_resumen:
     with st.container(border=True):
         h_left, h_right = st.columns([2.2, 2.8], vertical_alignment="center")
         with h_left:
-            st.markdown("#### Evolución Temporal · Drill-Down y Roll-Up")
-            st.caption("Profundiza o agrupa la jerarquía temporal (`Año → Trimestre → Mes → Día de Semana`).")
+            st.markdown("#### Evolución Temporal")
+            st.caption("Explora los registros por Año, Trimestre, Mes o Día de la Semana.")
         with h_right:
             b1, b2, b3 = st.columns([2.0, 1.1, 1.2], vertical_alignment="bottom")
             with b1:
@@ -563,19 +647,19 @@ with tab_resumen:
             idx_lv = TEMPORAL_LEVEL_KEYS.index(current_level)
             with b2:
                 st.button(
-                    "↑ Roll-Up",
+                    "↑ Agrupar",
                     disabled=idx_lv == 0,
                     use_container_width=True,
-                    help="Subir un nivel en la jerarquía temporal",
+                    help="Subir un nivel temporal (Roll-Up)",
                     on_click=step_temporal_level,
                     args=(-1,),
                 )
             with b3:
                 st.button(
-                    "↓ Drill-Down",
+                    "↓ Detallar",
                     disabled=idx_lv == len(TEMPORAL_LEVEL_KEYS) - 1,
                     use_container_width=True,
-                    help="Bajar un nivel de detalle temporal",
+                    help="Bajar un nivel de detalle temporal (Drill-Down)",
                     on_click=step_temporal_level,
                     args=(1,),
                 )
@@ -762,14 +846,23 @@ with tab_geo:
                     }[x],
                 )
                 if not df_dep.empty:
+                    z_max = float(df_dep[metric_geo].max() or 1.0)
                     fig_map = go.Figure(
                         go.Choropleth(
                             geojson=geojson_peru,
                             locations=df_dep["departamento_geo"],
                             z=df_dep[metric_geo],
+                            zmin=0,
+                            zmax=max(z_max, 1.0),
                             featureidkey="properties.NOMBDEP",
-                            colorscale=[[0, "#EFF6FF"], [0.35, "#93C5FD"], [0.7, "#1D4ED8"], [1, "#991B1B"]],
-                            marker_line_color="#FFFFFF",
+                            colorscale=[
+                                [0.0, MAP_EMPTY_COLOR],
+                                [0.0001, "#1E3A5F" if IS_DARK else "#DBEAFE"],
+                                [0.35, "#3B82F6" if IS_DARK else "#60A5FA"],
+                                [0.7, "#1D4ED8"],
+                                [1.0, "#EF4444" if IS_DARK else "#991B1B"],
+                            ],
+                            marker_line_color=MAP_BORDER_COLOR,
                             marker_line_width=0.9,
                             text=df_dep["departamento"],
                             customdata=df_dep[["siniestros", "fallecidos", "letalidad", "pct_fallecidos"]],
@@ -779,35 +872,36 @@ with tab_geo:
                                 "Siniestros: %{customdata[0]:,.0f}<br>"
                                 "Letalidad: %{customdata[2]:.2f} fall./sin.<extra></extra>"
                             ),
-                            colorbar={"title": metric_geo.capitalize(), "thickness": 14},
+                            colorbar={"title": {"text": metric_geo.capitalize(), "side": "right"}, "thickness": 14},
                         )
                     )
                     fig_map.update_geos(
-                        fitbounds="locations",
+                        fitbounds="geojson",
+                        projection_type="mercator",
                         visible=False,
                         bgcolor="rgba(0,0,0,0)",
                     )
-                    fig_map.update_layout(**base_plotly_layout(height=470))
+                    fig_map.update_layout(**base_plotly_layout(height=500, margin_r=36))
                     st.plotly_chart(fig_map, use_container_width=True)
             else:
                 df_gps = query_gps_points(con, active_filter, limit=3000)
                 st.caption(f"Mostrando {len(df_gps):,} coordenadas GPS validadas dentro de Perú (se resaltan eventos con 3+ fallecidos).")
-                if not df_gps.empty:
-                    fig_gps = go.Figure()
-                    # Contorno departamental base muy suave
-                    fig_gps.add_trace(
-                        go.Choropleth(
-                            geojson=geojson_peru,
-                            locations=df_dep["departamento_geo"],
-                            z=[1] * len(df_dep),
-                            featureidkey="properties.NOMBDEP",
-                            colorscale=[[0, "#F1F5F9"], [1, "#F1F5F9"]],
-                            showscale=False,
-                            marker_line_color="#CBD5E1",
-                            marker_line_width=0.8,
-                            hoverinfo="skip",
-                        )
+                all_geo_locs = [feat["properties"]["NOMBDEP"] for feat in geojson_peru["features"]]
+                fig_gps = go.Figure()
+                fig_gps.add_trace(
+                    go.Choropleth(
+                        geojson=geojson_peru,
+                        locations=all_geo_locs,
+                        z=[1] * len(all_geo_locs),
+                        featureidkey="properties.NOMBDEP",
+                        colorscale=[[0, "#F1F5F9"], [1, "#F1F5F9"]],
+                        showscale=False,
+                        marker_line_color="#CBD5E1",
+                        marker_line_width=0.9,
+                        hoverinfo="skip",
                     )
+                )
+                if not df_gps.empty:
                     normal_pts = df_gps[df_gps["fallecidos"] < 3]
                     multi_pts = df_gps[df_gps["fallecidos"] >= 3]
                     fig_gps.add_trace(
@@ -834,16 +928,17 @@ with tab_geo:
                             hovertemplate="<b>%{text}</b><br>Año: %{customdata[1]} · Fallecidos: %{customdata[0]}<extra></extra>",
                         )
                     )
-                    fig_gps.update_geos(
-                        fitbounds="locations",
-                        visible=False,
-                        bgcolor="rgba(0,0,0,0)",
-                    )
-                    fig_gps.update_layout(
-                        **base_plotly_layout(height=470),
-                        legend={"orientation": "h", "yanchor": "bottom", "y": 1.01, "xanchor": "center", "x": 0.5},
-                    )
-                    st.plotly_chart(fig_gps, use_container_width=True)
+                fig_gps.update_geos(
+                    fitbounds="geojson",
+                    projection_type="mercator",
+                    visible=False,
+                    bgcolor="rgba(0,0,0,0)",
+                )
+                fig_gps.update_layout(
+                    **base_plotly_layout(height=500),
+                    legend={"orientation": "h", "yanchor": "bottom", "y": 1.01, "xanchor": "center", "x": 0.5},
+                )
+                st.plotly_chart(fig_gps, use_container_width=True)
 
     with drill_col:
         with st.container(border=True):
@@ -889,20 +984,21 @@ with tab_geo:
 
     # Pareto 80/20 + Tabla exportable
     with st.container(border=True):
-        if not df_dep.empty:
-            n_pareto = int((df_dep["pct_acumulado"] <= 80.0).sum()) + (
-                1 if (df_dep["pct_acumulado"] > 80.0).any() and (df_dep["pct_acumulado"].iloc[0] <= 80.0) else 0
+        df_dep_active = df_dep[df_dep["fallecidos"] > 0].copy()
+        if not df_dep_active.empty:
+            n_pareto = int((df_dep_active["pct_acumulado"] <= 80.0).sum()) + (
+                1 if (df_dep_active["pct_acumulado"] > 80.0).any() and (df_dep_active["pct_acumulado"].iloc[0] <= 80.0) else 0
             )
-            n_pareto = min(max(n_pareto, 1), len(df_dep))
+            n_pareto = min(max(n_pareto, 1), len(df_dep_active))
             st.markdown("#### Concentración Pareto 80/20 por Departamento")
             st.caption(
-                f"Solo **{n_pareto} de los {len(df_dep)} departamentos activos** concentran al menos el 80% de los fallecidos."
+                f"Solo **{n_pareto} de los {len(df_dep_active)} departamentos con registros** concentran al menos el 80% de los fallecidos."
             )
             fig_par = make_subplots(specs=[[{"secondary_y": True}]])
             fig_par.add_trace(
                 go.Bar(
-                    x=df_dep["departamento"],
-                    y=df_dep["fallecidos"],
+                    x=df_dep_active["departamento"],
+                    y=df_dep_active["fallecidos"],
                     name="Fallecidos",
                     marker_color=NAVY,
                 ),
@@ -910,8 +1006,8 @@ with tab_geo:
             )
             fig_par.add_trace(
                 go.Scatter(
-                    x=df_dep["departamento"],
-                    y=df_dep["pct_acumulado"],
+                    x=df_dep_active["departamento"],
+                    y=df_dep_active["pct_acumulado"],
                     name="% Acumulado",
                     mode="lines+markers",
                     line={"color": CRIMSON, "width": 2.3},
@@ -948,12 +1044,12 @@ with tab_geo:
 
 
 # ===========================================================================
-# TAB 3: CUBO PIVOT OLAP (GROUP BY CUBE REAL EN DUCKDB)
+# TAB 3: TABLA CRUZADA INTERACTIVA (PIVOT OLAP SIN EXPONER SQL)
 # ===========================================================================
 with tab_pivot:
     with st.container(border=True):
-        st.markdown("#### Constructor de Cubo Pivot OLAP")
-        st.caption("Cruza libremente filas, columnas y métricas calculadas al vuelo con `GROUP BY CUBE` en DuckDB.")
+        st.markdown("#### Tabla Cruzada Interactiva")
+        st.caption("Cruza libremente dos variables y elige un indicador para comparar concentraciones, subtotales y totales.")
 
         p1, p2, p3 = st.columns(3)
         with p1:
@@ -961,12 +1057,12 @@ with tab_pivot:
         with p2:
             col_dim = st.selectbox("Dimensión de Columnas", options=list(PIVOT_COL_DIMS.keys()), index=0)
         with p3:
-            metric_p = st.selectbox("Métrica", options=list(PIVOT_METRICS.keys()), index=0)
+            metric_p = st.selectbox("Indicador", options=list(PIVOT_METRICS.keys()), index=0)
 
         if row_dim == col_dim:
-            st.info("Selecciona dimensiones distintas en Filas y Columnas para construir la matriz cruzada.")
+            st.info("Selecciona variables distintas en Filas y Columnas para construir la tabla cruzada.")
         else:
-            df_piv, sql_piv = query_pivot_cube(con, active_filter, row_dim, col_dim, metric_p)
+            df_piv, _ = query_pivot_cube(con, active_filter, row_dim, col_dim, metric_p)
             if df_piv.empty:
                 st.info("No hay datos para los filtros activos.")
             else:
@@ -992,26 +1088,24 @@ with tab_pivot:
                     )
                 st.dataframe(styler, use_container_width=True)
 
-                dl_col, sql_col = st.columns([1.2, 3.8], vertical_alignment="center")
+                dl_col, _ = st.columns([1.4, 3.6])
                 with dl_col:
                     st.download_button(
-                        "Exportar Pivot CSV",
+                        "Exportar tabla CSV",
                         data=display_df.reset_index().to_csv(index=False).encode("utf-8"),
-                        file_name="viasegura_cubo_pivot.csv",
+                        file_name="viasegura_tabla_cruzada.csv",
                         mime="text/csv",
                         use_container_width=True,
                     )
-                with st.expander("Ver consulta SQL generada (DuckDB CUBE)"):
-                    st.code(sql_piv, language="sql")
 
 
 # ===========================================================================
-# TAB 4: FLOTA VEHICULAR Y VÍCTIMAS (CONSTELACIÓN ANTI FAN-TRAP)
+# TAB 4: FLOTA VEHICULAR Y VÍCTIMAS
 # ===========================================================================
 with tab_flota:
     st.info(
-        "**Arquitectura Multi-Hecho (Sin doble conteo):** Como un siniestro involucra en promedio 1.39 vehículos y 2.79 personas, "
-        "los indicadores de flota consultan `fact_vehiculos` y el perfil demográfico consulta `fact_personas` por separado para evitar inflar fallecidos."
+        "**Nota metodológica:** Un mismo siniestro fatal puede involucrar varios vehículos y varias personas; "
+        "por eso los gráficos de flota y el perfil de víctimas se calculan en sus propias unidades sin alterar ni duplicar el conteo de fallecidos."
     )
     fv_data = query_flota_y_victimas(con, active_filter)
 
@@ -1176,145 +1270,87 @@ with tab_flota:
 
 
 # ===========================================================================
-# TAB 5: CONSULTAS Y DATOS (AMIGABLE PARA LECTORES + SQL DESPLEGABLE)
+# TAB 5: METODOLOGÍA Y DATOS (LIMPIA, PARA LECTORES Y USUARIOS FINALES)
 # ===========================================================================
-with tab_consultas:
-    sub_view = st.radio(
-        "Sección",
-        options=["Consultas Interactivas", "Sobre los Datos"],
-        horizontal=True,
-        label_visibility="collapsed",
-    )
+with tab_datos:
+    r21_24 = metadata["resumen_2021_2024"]
+    r25 = metadata["resumen_2025_preliminar"]
 
-    if sub_view == "Consultas Interactivas":
-        q_left, q_right = st.columns([1.25, 2.35], gap="large")
-        with q_left:
-            st.markdown("##### Elige una pregunta para explorar")
-            q_labels = [f"[{q['tag']}] {q['question']}" for q in GUIDED_QUERIES]
-            sel_idx = st.radio(
-                "Preguntas guiadas",
-                options=list(range(len(GUIDED_QUERIES))),
-                format_func=lambda i: q_labels[i],
-                label_visibility="collapsed",
+    d1, d2 = st.columns(2)
+    with d1:
+        with st.container(border=True):
+            st.markdown("#### Fuente oficial y cobertura temporal")
+            st.write(
+                "Los datos provienen del **Observatorio Nacional de Seguridad Vial (ONSV)** "
+                "del Ministerio de Transportes y Comunicaciones del Perú (registros consolidados de UPIAT–PNP)."
             )
-            selected_q = GUIDED_QUERIES[sel_idx]
-
-        with q_right:
-            with st.container(border=True):
-                st.markdown(
-                    f'<span class="vs-tag">{selected_q["tag"]}</span> '
-                    f'<strong style="font-size:1.05rem; color:#0F172A;">{selected_q["question"]}</strong>',
-                    unsafe_allow_html=True,
-                )
-                st.caption(selected_q["explanation"])
-
-                sql_state_key = f"sql_editor_{selected_q['id']}"
-                if sql_state_key not in st.session_state:
-                    st.session_state[sql_state_key] = selected_q["sql"]
-
-                current_sql = st.session_state[sql_state_key]
-                try:
-                    df_res, elapsed_ms = run_readonly_sql(con, current_sql)
-                    m_info, m_dl = st.columns([3.0, 1.3], vertical_alignment="center")
-                    with m_info:
-                        st.caption(f"{len(df_res):,} filas · {len(df_res.columns)} columnas · {elapsed_ms:.1f} ms")
-                    with m_dl:
-                        st.download_button(
-                            "Descargar CSV",
-                            data=df_res.to_csv(index=False).encode("utf-8"),
-                            file_name=f"viasegura_{selected_q['id']}.csv",
-                            mime="text/csv",
-                            use_container_width=True,
-                        )
-                    st.dataframe(df_res, use_container_width=True, hide_index=True)
-                except Exception as exc:
-                    st.error(f"Error al ejecutar SQL: {exc}")
-
-                with st.expander("Ver / Editar consulta SQL", expanded=False):
-                    edited_sql = st.text_area(
-                        "Consulta SQL (solo lectura sobre las 11 vistas del Esquema Estrella)",
-                        value=current_sql,
-                        height=220,
-                        key=f"ta_{selected_q['id']}",
-                    )
-                    eb1, eb2 = st.columns([1.2, 1.2])
-                    with eb1:
-                        if st.button("Ejecutar SQL", type="primary", use_container_width=True):
-                            st.session_state[sql_state_key] = edited_sql
-                            st.rerun()
-                    with eb2:
-                        if st.button("Restaurar consulta original", use_container_width=True):
-                            st.session_state[sql_state_key] = selected_q["sql"]
-                            st.rerun()
-
-    else:
-        r21_24 = metadata["resumen_2021_2024"]
-        r25 = metadata["resumen_2025_preliminar"]
-        d1, d2 = st.columns(2)
-        with d1:
-            with st.container(border=True):
-                st.markdown("#### Fuente oficial y cobertura temporal")
-                st.write(
-                    "Los datos provienen del **Observatorio Nacional de Seguridad Vial (ONSV)** "
-                    "del Ministerio de Transportes y Comunicaciones del Perú (registros consolidados de UPIAT–PNP)."
-                )
-                st.markdown(
-                    f"""
-- **Periodo consolidado (2021–2024):** `{fmt_int(r21_24['siniestros'])}` siniestros fatales, `{fmt_int(r21_24['fallecidos'])}` fallecidos y `{fmt_int(r21_24['lesionados'])}` lesionados.
-- **Corte preliminar (2025*):** `{fmt_int(r25['siniestros'])}` siniestros y `{fmt_int(r25['fallecidos'])}` fallecidos. Se ofrece de forma opcional en el selector de años para no mezclar años cerrados con un corte parcial.
-- **Cobertura geográfica:** 25 departamentos del Perú con coordenadas GPS validadas al 100%.
-"""
-                )
-        with d2:
-            with st.container(border=True):
-                st.markdown("#### Cómo leer estos datos (límites de interpretación)")
-                st.markdown(
-                    """
-- **Solo siniestros fatales:** esta base registra eventos con al menos una persona fallecida; no incluye accidentes solo con daños materiales ni heridos leves.
-- **Causas en investigación:** cerca del **48.7%** de los fallecidos registrados entre 2021 y 2024 aún figuran *en proceso de investigación*, por lo que el ranking de causas refleja únicamente los casos ya determinados.
-- **Conteos absolutos:** las comparaciones departamentales muestran volumen absoluto y letalidad por siniestro, no tasas ajustadas por población ni parque automotor.
-"""
-                )
-
-        with st.expander("Detalles técnicos: DuckDB, Parquet y trazabilidad SHA-256", expanded=False):
-            t_tot = metadata["resumen_total"]
             st.markdown(
                 f"""
-- **Fecha de generación del snapshot (UTC):** `{metadata.get('generado_utc', 'N/D')}`
-- **Conciliación multi-hecho (2021–2025):** `{fmt_int(t_tot['fallecidos'])}` fallecidos en `fact_siniestros` = `{fmt_int(t_tot['personas_fallecidas'])}` fallecidos en `fact_personas` (`Δ = 0`).
-- **Modelo dimensional:** Esquema Constelación Kimball de **3 tablas de hechos** (`fact_siniestros`, `fact_vehiculos`, `fact_personas`) y **8 dimensiones conformadas** en formato Parquet ZSTD.
+- **Periodo consolidado (2021–2024):** `{fmt_int(r21_24['siniestros'])}` siniestros fatales, `{fmt_int(r21_24['fallecidos'])}` fallecidos y `{fmt_int(r21_24['lesionados'])}` lesionados.
+- **Corte preliminar (2025*):** `{fmt_int(r25['siniestros'])}` siniestros y `{fmt_int(r25['fallecidos'])}` fallecidos. Se incluye de forma opcional en el selector de años para no comparar un año parcial con años cerrados.
+- **Cobertura territorial:** 25 departamentos del Perú con coordenadas geográficas validadas al 100%.
 """
             )
-            parquet_info = metadata.get("parquet_generados") or metadata.get("tablas_parquet")
-            if isinstance(parquet_info, dict):
-                rows_p = [
-                    {
-                        "Tabla": tbl,
-                        "Filas": info.get("filas", 0),
-                        "Tamaño (KB)": round(info.get("tamano_bytes", 0) / 1024, 2),
-                    }
-                    for tbl, info in parquet_info.items()
-                ]
-                st.dataframe(pd.DataFrame(rows_p), use_container_width=True, hide_index=True)
+    with d2:
+        with st.container(border=True):
+            st.markdown("#### Cómo leer estos datos (límites de interpretación)")
+            st.markdown(
+                """
+- **Solo siniestros fatales:** esta base registra eventos con al menos una persona fallecida; no representa el total de accidentes con daños materiales o heridos leves.
+- **Causas en investigación:** cerca del **48.7%** de los fallecidos entre 2021 y 2024 aún figuran *en proceso de investigación*, por lo que el ranking de causas refleja los casos ya determinados.
+- **Conteos absolutos:** las comparaciones territoriales muestran volumen total y fallecidos por siniestro, no tasas ajustadas por población ni parque automotor.
+"""
+            )
 
-            fuentes = metadata.get("archivos_fuente", {})
-            if fuentes:
-                rows_f = [
-                    {
-                        "Archivo fuente": fname,
-                        "Tamaño (KB)": round(info.get("tamano_bytes", 0) / 1024, 1),
-                        "SHA-256": info.get("sha256", ""),
-                    }
-                    for fname, info in fuentes.items()
+    with st.container(border=True):
+        st.markdown("#### Resumen Anual Oficial (ONSV 2021–2025*)")
+        df_anual = pd.DataFrame(metadata.get("resumen_por_anio", []))
+        if not df_anual.empty:
+            df_anual_show = df_anual.rename(
+                columns={
+                    "anio": "Año",
+                    "es_preliminar": "Preliminar",
+                    "siniestros": "Siniestros Fatales",
+                    "fallecidos": "Fallecidos",
+                    "lesionados": "Lesionados",
+                    "vehiculos": "Vehículos Involucrados",
+                    "personas": "Personas Involucradas",
+                    "letalidad_por_siniestro": "Letalidad (Fall./Sin.)",
+                }
+            )[
+                [
+                    "Año",
+                    "Preliminar",
+                    "Siniestros Fatales",
+                    "Fallecidos",
+                    "Lesionados",
+                    "Vehículos Involucrados",
+                    "Personas Involucradas",
+                    "Letalidad (Fall./Sin.)",
                 ]
-                st.dataframe(pd.DataFrame(rows_f), use_container_width=True, hide_index=True)
+            ]
+            df_anual_show["Preliminar"] = df_anual_show["Preliminar"].map(
+                lambda x: "Sí (parcial)" if x else "No (consolidado)"
+            )
+            st.dataframe(df_anual_show, use_container_width=True, hide_index=True)
+
+    with st.container(border=True):
+        st.markdown("#### Transparencia y Documentación Técnica")
+        st.markdown(
+            "Si deseas revisar el **modelo dimensional en Esquema Estrella**, las **12 consultas SQL OLAP**, "
+            "el pipeline ETL reproducible y las **92 pruebas automatizadas**, toda la documentación técnica vive en el repositorio público:\n\n"
+            "- [Arquitectura OLAP](https://github.com/Kiara1616/ViaSegura/blob/main/docs/ARQUITECTURA_OLAP.md) · "
+            "[Esquema Estrella](https://github.com/Kiara1616/ViaSegura/blob/main/docs/ESQUEMA_ESTRELLA.md) · "
+            "[Diccionario de Datos](https://github.com/Kiara1616/ViaSegura/blob/main/docs/DICCIONARIO_DATOS.md) · "
+            "[Consultas SQL OLAP](https://github.com/Kiara1616/ViaSegura/blob/main/olap/queries.sql)"
+        )
 
 # ---------------------------------------------------------------------------
 # Footer discreto
 # ---------------------------------------------------------------------------
 st.markdown(
     '<div class="vs-footer">'
-    "VíaSegura · Datos oficiales ONSV (MTC Perú) · Motor analítico DuckDB sobre Parquet"
+    "VíaSegura · Observatorio ciudadano basado en datos abiertos oficiales del ONSV (MTC Perú)"
     "</div>",
     unsafe_allow_html=True,
 )

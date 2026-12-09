@@ -114,6 +114,17 @@ def test_readonly_sql_blocks_mutations(db):
         run_readonly_sql(db, "DELETE FROM fact_siniestros")
 
 
+def test_geo_departamentos_always_returns_all_25_even_with_strict_filter(db):
+    strict = OlapFilter(anios=(2022,), categorias_vehiculo=("Bus y Transporte Público",))
+    df_dep = query_geo_departamentos(db, strict)
+    assert len(df_dep) == 25
+    gj = load_peru_geojson()
+    gj_names = {feat["properties"]["NOMBDEP"] for feat in gj["features"]}
+    assert set(df_dep["departamento_geo"]) == gj_names
+    assert (df_dep["fallecidos"] == 0).any()
+    assert (df_dep["fallecidos"] > 0).any()
+
+
 def test_metadata_loaded():
     meta = load_metadata()
     assert meta["resumen_2021_2024"]["fallecidos"] == 10070

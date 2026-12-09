@@ -29,11 +29,11 @@ import {
 } from './types';
 
 const TABS: Array<{ id: TabId; label: string; shortLabel: string; icon: typeof BarChart3 }> = [
-  { id: 'overview', label: 'Resumen & Drill-Down Temporal', shortLabel: 'Resumen Temporal', icon: BarChart3 },
-  { id: 'geo', label: 'Exploración Geográfica', shortLabel: 'Mapa Perú', icon: MapIcon },
-  { id: 'pivot', label: 'Cubo Pivot OLAP', shortLabel: 'Cubo Pivot', icon: TableIcon },
-  { id: 'fleet', label: 'Flota & Víctimas', shortLabel: 'Flota & Víctimas', icon: Car },
-  { id: 'sql', label: 'Consultas & Datos', shortLabel: 'Consultas & Datos', icon: BookOpen },
+  { id: 'overview', label: 'Resumen y Evolución', shortLabel: 'Resumen', icon: BarChart3 },
+  { id: 'geo', label: 'Mapa y Territorio', shortLabel: 'Mapa Perú', icon: MapIcon },
+  { id: 'pivot', label: 'Tabla Cruzada', shortLabel: 'Tabla Cruzada', icon: TableIcon },
+  { id: 'fleet', label: 'Flota y Víctimas', shortLabel: 'Flota y Víctimas', icon: Car },
+  { id: 'sql', label: 'Metodología y Datos', shortLabel: 'Datos', icon: BookOpen },
 ];
 
 export function App() {
@@ -284,10 +284,10 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col bg-[#F6F8FB] dark:bg-[#111318] text-[#0F172A] dark:text-[#F8FAFC]">
       <TopBar isDark={isDark} onToggleTheme={() => setIsDark((d) => !d)} />
 
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
         {/* Visible, Spacious Filter Panel */}
         <FilterBar
           catalog={catalog}
@@ -340,10 +340,10 @@ export function App() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#0B1120]/90">
+      <footer className="border-t border-slate-200 dark:border-[#2A2F3A] bg-white/80 dark:bg-[#111318]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <div>
-            <strong className="text-slate-700 dark:text-slate-200">VíaSegura</strong> · Datos oficiales ONSV (MTC Perú) · Motor analítico en navegador (DuckDB-WASM)
+            <strong className="text-slate-700 dark:text-slate-200">VíaSegura</strong> · Observatorio ciudadano basado en datos abiertos oficiales del ONSV (MTC Perú)
           </div>
         </div>
       </footer>

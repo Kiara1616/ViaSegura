@@ -408,33 +408,54 @@ def query_causas_y_clases(
 
 
 def query_geo_departamentos(con: duckdb.DuckDBPyConnection, f: OlapFilter) -> pd.DataFrame:
+    """Devuelve SIEMPRE los 25 departamentos del Perú (con 0 cuando el filtro no tiene registros)
+    para que el mapa coroplético nunca pierda polígonos ni quede incompleto."""
     where_s = build_fact_siniestros_where(f)
     return con.execute(
         f"""
-        WITH base AS (
+        WITH all_deps AS (
+            SELECT DISTINCT
+                departamento,
+                departamento_geo,
+                macroregion
+            FROM dim_territorio
+        ),
+        agg AS (
             SELECT
-                dter.departamento,
                 dter.departamento_geo,
-                dter.macroregion,
                 COUNT(*)::BIGINT AS siniestros,
                 SUM(fs.fallecidos)::BIGINT AS fallecidos,
-                SUM(fs.lesionados)::BIGINT AS lesionados,
-                ROUND(SUM(fs.fallecidos)::DOUBLE / NULLIF(COUNT(*), 0), 2) AS letalidad
+                SUM(fs.lesionados)::BIGINT AS lesionados
             FROM fact_siniestros fs
             JOIN dim_tiempo dt ON dt.fecha_key = fs.fecha_key
             JOIN dim_territorio dter ON dter.territorio_key = fs.territorio_key
             JOIN dim_tipo_siniestro dts ON dts.tipo_siniestro_key = fs.tipo_siniestro_key
             JOIN dim_via dv ON dv.via_key = fs.via_key
             WHERE {where_s}
-            GROUP BY dter.departamento, dter.departamento_geo, dter.macroregion
+            GROUP BY dter.departamento_geo
+        ),
+        base AS (
+            SELECT
+                ad.departamento,
+                ad.departamento_geo,
+                ad.macroregion,
+                COALESCE(a.siniestros, 0)::BIGINT AS siniestros,
+                COALESCE(a.fallecidos, 0)::BIGINT AS fallecidos,
+                COALESCE(a.lesionados, 0)::BIGINT AS lesionados,
+                COALESCE(ROUND(a.fallecidos::DOUBLE / NULLIF(a.siniestros, 0), 2), 0.0) AS letalidad
+            FROM all_deps ad
+            LEFT JOIN agg a ON a.departamento_geo = ad.departamento_geo
         )
         SELECT
             *,
-            ROUND(fallecidos * 100.0 / NULLIF(SUM(fallecidos) OVER (), 0), 2) AS pct_fallecidos,
-            ROUND(
-                SUM(fallecidos) OVER (ORDER BY fallecidos DESC, departamento) * 100.0
-                / NULLIF(SUM(fallecidos) OVER (), 0),
-                2
+            COALESCE(ROUND(fallecidos * 100.0 / NULLIF(SUM(fallecidos) OVER (), 0), 2), 0.0) AS pct_fallecidos,
+            COALESCE(
+                ROUND(
+                    SUM(fallecidos) OVER (ORDER BY fallecidos DESC, departamento) * 100.0
+                    / NULLIF(SUM(fallecidos) OVER (), 0),
+                    2
+                ),
+                0.0
             ) AS pct_acumulado
         FROM base
         ORDER BY fallecidos DESC, departamento

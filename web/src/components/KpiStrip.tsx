@@ -1,4 +1,3 @@
-import { AlertOctagon, Car, HeartPulse, Skull } from 'lucide-react';
 import type { KpiSummary } from '../types';
 import { formatDec, formatInt, formatPct } from '../utils/format';
 
@@ -21,77 +20,66 @@ export function KpiStrip({ kpi, loading }: KpiStripProps) {
 
   const cards = [
     {
-      label: 'Siniestros Fatales',
+      label: 'Siniestros fatales',
       value: kpi ? formatInt(kpi.siniestros) : '—',
       sub: kpi
         ? isFullPeriod
           ? '100% del periodo seleccionado'
           : `${formatPct(shareSiniestros)} del periodo seleccionado`
         : 'Cargando…',
-      icon: AlertOctagon,
-      accent: 'text-[#0F4C81] dark:text-sky-400',
-      borderAccent: 'border-t-[#0F4C81] dark:border-t-sky-500',
     },
     {
-      label: 'Personas Fallecidas',
+      label: 'Personas fallecidas',
       value: kpi ? formatInt(kpi.fallecidos) : '—',
       sub: kpi ? `${formatDec(kpi.letalidad, 2)} fallecidos por siniestro` : 'Cargando…',
-      icon: Skull,
-      accent: 'text-[#C81E1E] dark:text-red-400',
-      borderAccent: 'border-t-[#C81E1E] dark:border-t-red-500',
-      valueClass: 'text-[#C81E1E] dark:text-red-400',
+      highlight: true,
     },
     {
-      label: 'Personas Lesionadas',
+      label: 'Personas lesionadas',
       value: kpi ? formatInt(kpi.lesionados) : '—',
       sub: kpi ? `${formatDec(lesionadosPorSin, 2)} lesionados por siniestro` : 'Cargando…',
-      icon: HeartPulse,
-      accent: 'text-[#D97706] dark:text-amber-400',
-      borderAccent: 'border-t-[#D97706] dark:border-t-amber-500',
     },
     {
-      label: 'Vehículos Involucrados',
+      label: 'Vehículos involucrados',
       value: kpi ? formatInt(kpi.vehiculosInvolucrados) : '—',
       sub: kpi ? `${formatDec(vehPorSin, 2)} vehículos por siniestro` : 'Cargando…',
-      icon: Car,
-      accent: 'text-[#0D9488] dark:text-teal-400',
-      borderAccent: 'border-t-[#0D9488] dark:border-t-teal-500',
     },
   ];
 
   return (
-    <section
-      aria-label="Indicadores principales"
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-    >
-      {cards.map((card) => {
-        const Icon = card.icon;
-        return (
+    <section aria-label="Panorama de indicadores" className="space-y-3">
+      <div>
+        <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+          Panorama
+        </h2>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {cards.map((card) => (
           <article
             key={card.label}
-            className={`editorial-card border-t-2 ${card.borderAccent} px-5 py-4 flex flex-col justify-between transition-opacity ${
+            className={`editorial-card border-t-2 border-t-[#0F4C81] dark:border-t-[#2B7AB8] px-5 py-5 flex flex-col justify-between transition-opacity ${
               loading ? 'opacity-65' : 'opacity-100'
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {card.label}
-              </span>
-              <Icon className={`w-4 h-4 shrink-0 ${card.accent}`} />
-            </div>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {card.label}
+            </span>
             <div
-              className={`mt-2.5 text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight leading-none ${
-                card.valueClass ?? 'text-slate-900 dark:text-white'
+              className={`mt-2.5 text-3xl sm:text-[32px] font-bold font-mono tabular-nums tracking-tight leading-none ${
+                card.highlight
+                  ? 'text-[#B91C1C] dark:text-[#F87171]'
+                  : 'text-slate-900 dark:text-white'
               }`}
             >
               {card.value}
             </div>
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
               {card.sub}
             </p>
           </article>
-        );
-      })}
+        ))}
+      </div>
     </section>
   );
 }

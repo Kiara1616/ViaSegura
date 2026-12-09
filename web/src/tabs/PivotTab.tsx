@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, Code2, Download, Grid, Info, Table as TableIcon } from 'lucide-react';
+import { ArrowLeftRight, Download, Grid, Info, Table as TableIcon } from 'lucide-react';
 import { runQuery } from '../db/duckdb';
 import { buildSiniestrosWhere } from '../db/filters';
 import type { OlapFilters } from '../types';
@@ -83,11 +83,8 @@ export function PivotTab({ filters, isDark }: PivotTabProps) {
   const [colDim, setColDim] = useState<ColDimKey>('anio');
   const [metric, setMetric] = useState<PivotMetric>('fallecidos');
   const [heatmapOn, setHeatmapOn] = useState(true);
-  const [showSql, setShowSql] = useState(false);
 
   const [cubeRows, setCubeRows] = useState<CubeRow[]>([]);
-  const [generatedSql, setGeneratedSql] = useState('');
-  const [elapsedMs, setElapsedMs] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   const effectiveColDim: ColDimKey =
@@ -128,13 +125,10 @@ JOIN dim_vehiculo dveh_p ON fs.vehiculo_principal_key = dveh_p.vehiculo_key
 ${whereSql}
 GROUP BY CUBE(${rExpr}, ${cExpr})`;
 
-    setGeneratedSql(sql);
-
     runQuery<CubeRow>(sql)
       .then((res) => {
         if (cancelled) return;
         setCubeRows(res.rows);
-        setElapsedMs(res.elapsedMs);
         setLoading(false);
       })
       .catch(() => {
@@ -265,11 +259,11 @@ GROUP BY CUBE(${rExpr}, ${cExpr})`;
             <div className="flex items-center gap-2">
               <TableIcon className="w-4 h-4 text-[#0F4C81] dark:text-sky-400" />
               <h2 className="editorial-section-title">
-                Cubo Pivot OLAP Multidimensional (DuckDB <code className="font-mono text-xs">GROUP BY CUBE</code>)
+                Tabla Cruzada Interactiva
               </h2>
             </div>
             <p className="editorial-caption mt-0.5">
-              Cruza cualquier par de dimensiones en vivo con subtotales por fila, totales por columna y Gran Total calculados directamente en SQL.
+              Cruza dos variables y elige un indicador para comparar concentraciones, subtotales por fila y totales generales.
             </p>
           </div>
 
@@ -285,15 +279,6 @@ GROUP BY CUBE(${rExpr}, ${cExpr})`;
             >
               <Grid className="w-3.5 h-3.5" />
               Mapa de calor: {heatmapOn ? 'ON' : 'OFF'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowSql((s) => !s)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#0F4C81] transition-colors"
-            >
-              <Code2 className="w-3.5 h-3.5" />
-              {showSql ? 'Ocultar SQL' : 'Ver SQL'}
             </button>
 
             <button
@@ -390,16 +375,9 @@ GROUP BY CUBE(${rExpr}, ${cExpr})`;
           <div className="mt-3 flex items-center gap-2 px-3 py-2 rounded-lg bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 text-xs text-sky-900 dark:text-sky-200">
             <Info className="w-4 h-4 shrink-0 text-[#0F4C81] dark:text-sky-400" />
             <span>
-              Se utiliza <code className="font-mono font-semibold">vehiculo_principal_key</code> (relación 1:1 con{' '}
-              <code className="font-mono">fact_siniestros</code>) para clasificar cada siniestro sin duplicar fallecidos. Para el conteo total de unidades involucradas, consulta la pestaña <strong>Flota &amp; Víctimas</strong>.
+              Cada siniestro se clasifica por su categoría vehicular principal para evitar duplicar fallecidos. Para ver el total de unidades involucradas, consulta la pestaña <strong>Flota y Víctimas</strong>.
             </span>
           </div>
-        )}
-
-        {showSql && (
-          <pre className="mt-3 p-3.5 rounded-lg bg-slate-950 text-slate-100 text-[11px] font-mono overflow-x-auto border border-slate-800 leading-relaxed">
-            {generatedSql}
-          </pre>
         )}
       </div>
 
@@ -414,14 +392,13 @@ GROUP BY CUBE(${rExpr}, ${cExpr})`;
           </div>
           <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
             {pivotModel.rowKeys.length} filas × {pivotModel.colKeys.length} columnas
-            {elapsedMs !== null && ` · DuckDB: ${elapsedMs.toFixed(1)} ms`}
           </div>
         </div>
 
         <div className="overflow-x-auto">
           {loading ? (
-            <div className="py-16 text-center text-xs text-slate-500 font-mono">
-              Calculando cubo OLAP en DuckDB-WASM…
+            <div className="py-16 text-center text-xs text-slate-500">
+              Calculando tabla cruzada…
             </div>
           ) : pivotModel.rowKeys.length === 0 ? (
             <div className="py-16 text-center text-xs text-slate-500">
