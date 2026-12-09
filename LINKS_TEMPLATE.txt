@@ -3,10 +3,11 @@ ACTIVIDAD GRUPAL 02-U2: ONLINE ANALYTICAL PROCESSING (OLAP)
 Proyecto: VíaSegura — Observatorio OLAP de Siniestros Fatales en Perú (2021-2024)
 ================================================================================
 
-1. APLICACIÓN OLAP EN VIVO (SaaS Zero-Server en GitHub Pages, sin AWS):
-   https://kiara1616.github.io/ViaSegura/
+1. APLICACIÓN OLAP EN VIVO (SaaS Público sin AWS):
+   - GitHub Pages (DuckDB-WASM + React): https://kiara1616.github.io/ViaSegura/
+   - Streamlit Community Cloud (app.py): [OPCIONAL: pegar URL *.streamlit.app tras desplegar]
 
-2. REPOSITORIO PÚBLICO EN GITHUB (Código, ETL, SQL OLAP, 78 Tests y CI/CD):
+2. REPOSITORIO PÚBLICO EN GITHUB (Código, ETL, SQL OLAP, 92 Tests y CI/CD):
    https://github.com/Kiara1616/ViaSegura
 
 3. PIPELINE CI/CD AUTOMATIZADO (GitHub Actions — Tests + Deploy + Cron ONSV):

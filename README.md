@@ -22,7 +22,7 @@
 
 ## 1. Cifras Oficiales Verificadas (`metadata.json` & DuckDB)
 
-Todas las cifras del observatorio provienen de los tres libros Excel oficiales del ONSV (`47,185` filas crudas, `7.14 MB`), transformados por nuestro pipeline ETL determinista en **11 tablas Parquet comprimidas con ZSTD (`703.38 KB`, compresión 10.39×)** y verificados automáticamente por **78 pruebas unitarias y de conciliación OLAP (`pytest`)**:
+Todas las cifras del observatorio provienen de los tres libros Excel oficiales del ONSV (`47,185` filas crudas, `7.14 MB`), transformados por nuestro pipeline ETL determinista en **11 tablas Parquet comprimidas con ZSTD (`703.38 KB`, compresión 10.39×)** y verificados automáticamente por **92 pruebas unitarias y de conciliación OLAP (`pytest`)**:
 
 | Indicador Analítico | Consolidado `2021–2024` *(Defecto OLAP)* | Preliminar `2025` *(Aislado)* | Total Almacén `2021–2025` |
 | :--- | ---: | ---: | ---: |
@@ -146,7 +146,7 @@ El repositorio incluye los 11 archivos Parquet ZSTD (`703.38 KB`), `peru_departa
 - **Python 3.12+** (para ETL y pruebas `pytest`)
 - **Node.js 20+ / 22+** (para compilar y ejecutar el frontend React + Vite)
 
-### 5.2. Pipeline Python ETL y Suite de 78 Pruebas OLAP
+### 5.2. Pipeline Python ETL y Suite de 92 Pruebas OLAP
 
 ```bash
 # 1. Clonar el repositorio
@@ -167,11 +167,22 @@ python -m etl.pipeline --download
 #    Opción B (sin descarga de red): Materializar viasegura.duckdb desde los Parquet versionados
 python -c "import duckdb; from etl.pipeline import ORDERED_TABLES, WAREHOUSE_DB_PATH, WAREHOUSE_PARQUET_DIR; con = duckdb.connect(str(WAREHOUSE_DB_PATH)); [con.execute(f\"CREATE OR REPLACE TABLE {t} AS SELECT * FROM read_parquet('{(WAREHOUSE_PARQUET_DIR / f'{t}.parquet').as_posix()}')\") for t in ORDERED_TABLES]; con.close()"
 
-# 4. Ejecutar las 78 pruebas de esquema Kimball, integridad y consultas OLAP
+# 4. Ejecutar las 92 pruebas de esquema Kimball, integridad, consultas OLAP y app Streamlit
 pytest -v
 ```
 
-### 5.3. Aplicación Web Interactiva (DuckDB-WASM + React + ECharts)
+### 5.3. Versión Streamlit (Local y Streamlit Community Cloud)
+
+```bash
+streamlit run app.py
+```
+
+Para desplegar directamente en **Streamlit Community Cloud** (`share.streamlit.io`):
+1. Conecta el repositorio `Kiara1616/ViaSegura` en rama `main`.
+2. Selecciona `app.py` como **Main file path** (las dependencias están declaradas en `requirements.txt` y el tema editorial en `.streamlit/config.toml`).
+3. Haz clic en **Deploy** (se actualiza automáticamente con cada `push` a `main`).
+
+### 5.4. Aplicación Web Interactiva (DuckDB-WASM + React + ECharts)
 
 ```bash
 cd web
@@ -214,11 +225,16 @@ ViaSegura/
 ├── etl/
 │   ├── __init__.py
 │   └── pipeline.py                 # Pipeline ETL determinista (ONSV -> DuckDB -> Parquet)
+├── .streamlit/
+│   └── config.toml                 # Tema editorial de Streamlit Community Cloud
+├── app.py                          # App Streamlit + DuckDB + Plotly sobre los 11 Parquet
 ├── olap/
+│   ├── duckdb_service.py           # Servicio OLAP DuckDB compartido (app.py + pytest)
 │   └── queries.sql                 # 12 consultas SQL OLAP canónicas verificadas
 ├── tests/
 │   ├── test_etl_and_olap.py        # Pruebas de limpieza, esquema, PK/FK y fan-trap
-│   └── test_olap_queries.py        # Ejecución y conciliación de las 12 consultas SQL
+│   ├── test_olap_queries.py        # Ejecución y conciliación de las 12 consultas SQL
+│   └── test_streamlit_app.py       # Pruebas del servicio OLAP y compilación de app.py
 ├── web/
 │   ├── public/data/                # Copia exacta (SHA-256) de Parquet, GeoJSON y metadata
 │   ├── src/                        # React 18 + TypeScript + DuckDB-WASM + ECharts
