@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
+  BookOpen,
   Car,
   Database,
   Map as MapIcon,
   RefreshCw,
   Table as TableIcon,
-  Terminal,
 } from 'lucide-react';
 import { FilterBar } from './components/FilterBar';
 import { KpiStrip } from './components/KpiStrip';
 import { TopBar } from './components/TopBar';
-import { initDuckDB, runQuery, subscribeLatency, type EngineStatus } from './db/duckdb';
+import { initDuckDB, runQuery, type EngineStatus } from './db/duckdb';
 import { buildSiniestrosWhere, buildVehiculosWhere, loadFilterCatalog } from './db/filters';
 import { FleetVictimsTab } from './tabs/FleetVictimsTab';
 import { GeoTab } from './tabs/GeoTab';
@@ -33,7 +33,7 @@ const TABS: Array<{ id: TabId; label: string; shortLabel: string; icon: typeof B
   { id: 'geo', label: 'Exploración Geográfica', shortLabel: 'Mapa Perú', icon: MapIcon },
   { id: 'pivot', label: 'Cubo Pivot OLAP', shortLabel: 'Cubo Pivot', icon: TableIcon },
   { id: 'fleet', label: 'Flota & Víctimas', shortLabel: 'Flota & Víctimas', icon: Car },
-  { id: 'sql', label: 'Consola SQL & Auditoría', shortLabel: 'SQL & Auditoría', icon: Terminal },
+  { id: 'sql', label: 'Consultas & Datos', shortLabel: 'Consultas & Datos', icon: BookOpen },
 ];
 
 export function App() {
@@ -52,18 +52,20 @@ export function App() {
     totalTables: 11,
     bundleType: 'unknown',
   });
-  const [bootStage, setBootStage] = useState('Preparando motor analítico…');
+  const [bootStage, setBootStage] = useState('Preparando observatorio…');
   const [bootProgress, setBootProgress] = useState({ loaded: 0, total: 11 });
   const [bootError, setBootError] = useState<string | null>(null);
 
   const [catalog, setCatalog] = useState<FilterCatalog | null>(null);
   const [metadata, setMetadata] = useState<MetadataJson | null>(null);
-  const [filters, setFilters] = useState<OlapFilters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<OlapFilters>({
+    ...DEFAULT_FILTERS,
+    anios: [...DEFAULT_FILTERS.anios],
+  });
   const [activeTab, setActiveTab] = useState<TabId>('overview');
 
   const [kpi, setKpi] = useState<KpiSummary | null>(null);
   const [kpiLoading, setKpiLoading] = useState(false);
-  const [lastQueryMs, setLastQueryMs] = useState<number | null>(null);
 
   // Theme sync
   useEffect(() => {
@@ -76,11 +78,6 @@ export function App() {
       // ignore storage errors
     }
   }, [isDark]);
-
-  // Latency listener
-  useEffect(() => {
-    return subscribeLatency((ms) => setLastQueryMs(ms));
-  }, []);
 
   // Boot DuckDB-WASM + Parquet + metadata.json
   useEffect(() => {
@@ -129,7 +126,8 @@ export function App() {
 
     const sinWhere = buildSiniestrosWhere(filters);
     const vehWhere = buildVehiculosWhere(filters);
-    const natWhere = filters.include2025 ? '' : 'WHERE fs.es_preliminar = FALSE';
+    const yearList = filters.anios.map((y) => Math.trunc(y)).join(', ');
+    const natWhere = yearList ? `WHERE dt.anio IN (${yearList})` : '';
 
     const sinSql = `
       SELECT
@@ -151,6 +149,7 @@ export function App() {
         COUNT(*) AS total_siniestros,
         COALESCE(SUM(fs.fallecidos), 0) AS total_fallecidos
       FROM fact_siniestros fs
+      JOIN dim_tiempo dt ON fs.fecha_key = dt.fecha_key
       ${natWhere}
     `;
 
@@ -210,12 +209,11 @@ export function App() {
     };
   }, [engineStatus.ready, filters]);
 
-  const handleToggle2025 = (next: boolean) => {
-    setFilters((prev) => ({
-      ...prev,
-      include2025: next,
-      anios: next ? prev.anios : prev.anios.filter((a) => a !== 2025),
-    }));
+  const handleFiltersChange = (next: OlapFilters) => {
+    setFilters({
+      ...next,
+      include2025: next.anios.includes(2025),
+    });
   };
 
   // Boot Error Screen
@@ -225,7 +223,7 @@ export function App() {
         <div className="editorial-card max-w-lg w-full p-6 text-center">
           <AlertTriangle className="w-10 h-10 text-[#C81E1E] mx-auto mb-3" />
           <h1 className="text-lg font-bold text-slate-900 dark:text-white">
-            Error al inicializar DuckDB-WASM
+            Error al cargar los datos del observatorio
           </h1>
           <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 font-mono bg-slate-100 dark:bg-slate-900 p-3 rounded-lg text-left break-words">
             {bootError}
@@ -258,7 +256,7 @@ export function App() {
                 VíaSegura
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Observatorio OLAP de Siniestros Fatales · Perú
+                Observatorio de Siniestros Fatales de Tránsito · Perú
               </p>
             </div>
           </div>
@@ -277,7 +275,7 @@ export function App() {
               />
             </div>
             <p className="text-[11px] text-slate-400 pt-1">
-              Motor analítico 100% cliente · 11 tablas Parquet (703 KB) + GeoJSON departamental
+              Cargando datos oficiales ONSV en tu navegador (703 KB)…
             </p>
           </div>
         </div>
@@ -287,30 +285,22 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC]">
-      <TopBar
-        engineStatus={engineStatus}
-        lastQueryMs={lastQueryMs}
-        include2025={filters.include2025}
-        onToggle2025={handleToggle2025}
-        isDark={isDark}
-        onToggleTheme={() => setIsDark((d) => !d)}
-      />
+      <TopBar isDark={isDark} onToggleTheme={() => setIsDark((d) => !d)} />
 
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
-        {/* Global OLAP Slice & Dice Control Bar */}
+        {/* Visible, Spacious Filter Panel */}
         <FilterBar
           catalog={catalog}
           filters={filters}
-          onChange={setFilters}
-          lastQueryMs={lastQueryMs}
+          onChange={handleFiltersChange}
         />
 
-        {/* Executive KPI Strip */}
-        <KpiStrip kpi={kpi} loading={kpiLoading} filters={filters} />
+        {/* 4 Clean Editorial KPI Cards */}
+        <KpiStrip kpi={kpi} loading={kpiLoading} />
 
         {/* Analytical Tabs Navigation */}
         <nav
-          aria-label="Vistas analíticas OLAP"
+          aria-label="Vistas del observatorio"
           className="border-b border-slate-200 dark:border-slate-800 overflow-x-auto"
         >
           <div className="flex items-center gap-1 min-w-max">
@@ -351,12 +341,9 @@ export function App() {
       </main>
 
       <footer className="border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#0B1120]/90">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <div>
-            <strong className="text-slate-700 dark:text-slate-200">VíaSegura</strong> · Datos abiertos del Observatorio Nacional de Seguridad Vial (ONSV – MTC / UPIAT-PNP).
-          </div>
-          <div className="font-mono">
-            DuckDB-WASM ({engineStatus.bundleType.toUpperCase()}) · 100% Client-Side OLAP · Esquema Constelación Parquet
+            <strong className="text-slate-700 dark:text-slate-200">VíaSegura</strong> · Datos oficiales ONSV (MTC Perú) · Motor analítico en navegador (DuckDB-WASM)
           </div>
         </div>
       </footer>

@@ -1,4 +1,4 @@
-import type { FilterCatalog, OlapFilters } from '../types';
+import { DEFAULT_CONSOLIDATED_YEARS, type FilterCatalog, type OlapFilters } from '../types';
 import { escapeSqlString } from '../utils/format';
 import { runQuery } from './duckdb';
 
@@ -154,9 +154,16 @@ export function buildPersonasWhere(filters: OlapFilters): string {
   return clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
 }
 
+export function isDefaultYears(anios: number[]): boolean {
+  if (anios.length !== DEFAULT_CONSOLIDATED_YEARS.length) return false;
+  const sorted = [...anios].sort((a, b) => a - b);
+  return DEFAULT_CONSOLIDATED_YEARS.every((y, i) => sorted[i] === y);
+}
+
 export function countActiveFilters(filters: OlapFilters): number {
+  const yearChanged = isDefaultYears(filters.anios) ? 0 : 1;
   return (
-    filters.anios.length +
+    yearChanged +
     filters.macroregiones.length +
     filters.departamentos.length +
     filters.gruposSiniestro.length +

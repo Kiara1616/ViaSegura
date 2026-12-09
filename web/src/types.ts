@@ -12,9 +12,11 @@ export interface OlapFilters {
   categoriasVehiculo: string[];
 }
 
+export const DEFAULT_CONSOLIDATED_YEARS = [2021, 2022, 2023, 2024] as const;
+
 export const DEFAULT_FILTERS: OlapFilters = {
   include2025: false,
-  anios: [],
+  anios: [2021, 2022, 2023, 2024],
   macroregiones: [],
   departamentos: [],
   gruposSiniestro: [],

@@ -1,20 +1,20 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Clock, Filter, RotateCcw, X } from 'lucide-react';
-import type { FilterCatalog, OlapFilters } from '../types';
-import { countActiveFilters } from '../db/filters';
+import { Calendar, Info, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { DEFAULT_FILTERS, type FilterCatalog, type OlapFilters } from '../types';
+import { countActiveFilters, isDefaultYears } from '../db/filters';
 import { MultiSelect } from './MultiSelect';
 
 interface FilterBarProps {
   catalog: FilterCatalog;
   filters: OlapFilters;
   onChange: (next: OlapFilters) => void;
-  lastQueryMs: number | null;
 }
 
-export function FilterBar({ catalog, filters, onChange, lastQueryMs }: FilterBarProps) {
-  const [collapsed, setCollapsed] = useState(false);
+const CONSOLIDATED_YEARS = [2021, 2022, 2023, 2024];
+const ALL_YEARS = [2021, 2022, 2023, 2024, 2025];
 
-  const visibleYears = catalog.anios.filter((a) => filters.include2025 || !a.es_preliminar);
+export function FilterBar({ catalog, filters, onChange }: FilterBarProps) {
+  const [showMore, setShowMore] = useState(false);
 
   // Cascading departamentos based on selected macroregiones
   const availableDeptos = (
@@ -23,19 +23,33 @@ export function FilterBar({ catalog, filters, onChange, lastQueryMs }: FilterBar
       : catalog.departamentos
   ).map((d) => d.departamento);
 
-  // Cascading clases based on selected grupos
-  const availableClases = (
-    filters.gruposSiniestro.length > 0
-      ? catalog.clasesSiniestro.filter((c) => filters.gruposSiniestro.includes(c.grupo))
-      : catalog.clasesSiniestro
-  ).map((c) => c.clase);
-
   const activeCount = countActiveFilters(filters);
+  const advancedCount = filters.redesViales.length + filters.categoriasVehiculo.length;
+
+  const isConsolidatedPreset = isDefaultYears(filters.anios);
+  const isAllPreset =
+    filters.anios.length === ALL_YEARS.length &&
+    ALL_YEARS.every((y) => filters.anios.includes(y));
+
+  const updateYears = (nextAnios: number[]) => {
+    const sorted = Array.from(new Set(nextAnios)).sort((a, b) => a - b);
+    if (sorted.length === 0) return; // keep at least 1 year active
+    onChange({
+      ...filters,
+      anios: sorted,
+      include2025: sorted.includes(2025),
+    });
+  };
 
   const toggleYear = (anio: number) => {
     const exists = filters.anios.includes(anio);
-    const nextAnios = exists ? filters.anios.filter((a) => a !== anio) : [...filters.anios, anio].sort();
-    onChange({ ...filters, anios: nextAnios });
+    if (exists) {
+      // Prevent deselecting the last remaining year
+      if (filters.anios.length === 1) return;
+      updateYears(filters.anios.filter((a) => a !== anio));
+    } else {
+      updateYears([...filters.anios, anio]);
+    }
   };
 
   const handleMacroChange = (nextMacros: string[]) => {
@@ -49,42 +63,16 @@ export function FilterBar({ catalog, filters, onChange, lastQueryMs }: FilterBar
     onChange({ ...filters, macroregiones: nextMacros, departamentos: prunedDeptos });
   };
 
-  const handleGrupoChange = (nextGrupos: string[]) => {
-    const validClases =
-      nextGrupos.length > 0
-        ? catalog.clasesSiniestro.filter((c) => nextGrupos.includes(c.grupo)).map((c) => c.clase)
-        : catalog.clasesSiniestro.map((c) => c.clase);
-    const prunedClases = filters.clasesSiniestro.filter((c) => validClases.includes(c));
-    onChange({ ...filters, gruposSiniestro: nextGrupos, clasesSiniestro: prunedClases });
-  };
-
   const resetAll = () => {
-    onChange({
-      include2025: filters.include2025,
-      anios: [],
-      macroregiones: [],
-      departamentos: [],
-      gruposSiniestro: [],
-      clasesSiniestro: [],
-      zonas: [],
-      redesViales: [],
-      categoriasVehiculo: [],
-    });
+    onChange({ ...DEFAULT_FILTERS, anios: [...DEFAULT_FILTERS.anios] });
   };
 
-  // Build active filter chips
+  // Active chips for non-year filters
   const chips: Array<{ key: string; label: string; onRemove: () => void }> = [];
-  filters.anios.forEach((a) =>
-    chips.push({
-      key: `anio-${a}`,
-      label: `Año: ${a}`,
-      onRemove: () => onChange({ ...filters, anios: filters.anios.filter((x) => x !== a) }),
-    })
-  );
   filters.macroregiones.forEach((m) =>
     chips.push({
       key: `macro-${m}`,
-      label: `Macro: ${m}`,
+      label: `Macroregión: ${m}`,
       onRemove: () => handleMacroChange(filters.macroregiones.filter((x) => x !== m)),
     })
   );
@@ -99,16 +87,12 @@ export function FilterBar({ catalog, filters, onChange, lastQueryMs }: FilterBar
   filters.gruposSiniestro.forEach((g) =>
     chips.push({
       key: `grp-${g}`,
-      label: `Grupo: ${g}`,
-      onRemove: () => handleGrupoChange(filters.gruposSiniestro.filter((x) => x !== g)),
-    })
-  );
-  filters.clasesSiniestro.forEach((c) =>
-    chips.push({
-      key: `cls-${c}`,
-      label: `Clase: ${c}`,
+      label: `Tipo: ${g}`,
       onRemove: () =>
-        onChange({ ...filters, clasesSiniestro: filters.clasesSiniestro.filter((x) => x !== c) }),
+        onChange({
+          ...filters,
+          gruposSiniestro: filters.gruposSiniestro.filter((x) => x !== g),
+        }),
     })
   );
   filters.zonas.forEach((z) =>
@@ -121,7 +105,7 @@ export function FilterBar({ catalog, filters, onChange, lastQueryMs }: FilterBar
   filters.redesViales.forEach((r) =>
     chips.push({
       key: `red-${r}`,
-      label: `Red: ${r}`,
+      label: `Red Vial: ${r}`,
       onRemove: () =>
         onChange({ ...filters, redesViales: filters.redesViales.filter((x) => x !== r) }),
     })
@@ -139,135 +123,182 @@ export function FilterBar({ catalog, filters, onChange, lastQueryMs }: FilterBar
   );
 
   return (
-    <section
-      aria-label="Panel de control OLAP"
-      className="editorial-card px-4 py-3 transition-all"
-    >
-      {/* Top strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 hover:text-[#0F4C81] dark:hover:text-sky-400 transition-colors"
-          >
-            <Filter className="w-3.5 h-3.5 text-[#0F4C81] dark:text-sky-400" />
-            <span>Slice &amp; Dice OLAP</span>
-            {activeCount > 0 && (
-              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#0F4C81] dark:bg-sky-500 text-white text-[10px] font-mono">
-                {activeCount}
-              </span>
-            )}
-            {collapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
-          </button>
+    <section aria-label="Filtros del observatorio" className="editorial-card p-4 sm:p-5 space-y-4">
+      {/* Row 1: Period / Years Selector */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 mr-1">
+              <Calendar className="w-3.5 h-3.5 text-[#0F4C81] dark:text-sky-400" />
+              <span>Periodo:</span>
+            </div>
 
-          {/* Year Quick Pills always visible */}
-          <div className="hidden md:flex items-center gap-1 pl-2 border-l border-slate-200 dark:border-slate-700">
-            <span className="text-[11px] font-medium text-slate-400 mr-1">Años:</span>
-            {visibleYears.map(({ anio, es_preliminar }) => {
-              const active = filters.anios.includes(anio);
-              return (
-                <button
-                  key={anio}
-                  type="button"
-                  onClick={() => toggleYear(anio)}
-                  className={`px-2 py-0.5 rounded-md text-xs font-mono font-medium transition-colors border ${
-                    active
-                      ? 'bg-[#0F4C81] dark:bg-sky-600 text-white border-[#0F4C81] dark:border-sky-600'
-                      : es_preliminar
-                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-300/80 dark:border-amber-700 hover:bg-amber-100'
-                      : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
-                  }`}
-                >
-                  {anio}
-                  {es_preliminar ? '*' : ''}
-                </button>
-              );
-            })}
+            {/* Individual Year Buttons */}
+            <div className="inline-flex flex-wrap items-center gap-1.5">
+              {catalog.anios.map(({ anio, es_preliminar }) => {
+                const active = filters.anios.includes(anio);
+                return (
+                  <button
+                    key={anio}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleYear(anio)}
+                    title={
+                      es_preliminar
+                        ? '2025 corresponde a un corte preliminar del ONSV (año incompleto)'
+                        : `Filtrar año ${anio}`
+                    }
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all border ${
+                      active
+                        ? es_preliminar
+                          ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                          : 'bg-[#0F4C81] dark:bg-sky-600 text-white border-[#0F4C81] dark:border-sky-600 shadow-sm'
+                        : es_preliminar
+                        ? 'bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-300/80 dark:border-amber-700/80 hover:bg-amber-100/80 dark:hover:bg-amber-950/50'
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500'
+                    }`}
+                  >
+                    <span>
+                      {anio}
+                      {es_preliminar ? '*' : ''}
+                    </span>
+                    {es_preliminar && (
+                      <span
+                        className={`text-[9.5px] font-sans font-medium px-1 py-0 rounded ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-amber-200/70 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200'
+                        }`}
+                      >
+                        prelim.
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Quick Presets */}
+            <div className="hidden sm:block h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1" />
+            <div className="inline-flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => updateYears(CONSOLIDATED_YEARS)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                  isConsolidatedPreset
+                    ? 'bg-slate-100 dark:bg-slate-800 text-[#0F4C81] dark:text-sky-300 border-[#0F4C81]/30 dark:border-sky-500/40 font-semibold'
+                    : 'bg-transparent text-slate-500 dark:text-slate-400 border-transparent hover:bg-slate-100/80 dark:hover:bg-slate-800/70 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                2021–2024 (Consolidado)
+              </button>
+              <button
+                type="button"
+                onClick={() => updateYears(ALL_YEARS)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                  isAllPreset
+                    ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300/80 dark:border-amber-700/70 font-semibold'
+                    : 'bg-transparent text-slate-500 dark:text-slate-400 border-transparent hover:bg-slate-100/80 dark:hover:bg-slate-800/70 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                Todos (2021–2025*)
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2.5">
-          {lastQueryMs !== null && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800/90 text-[11px] font-mono text-slate-600 dark:text-slate-300 tabular-nums">
-              <Clock className="w-3 h-3 text-[#0F4C81] dark:text-sky-400" />
-              Query time: <strong className="text-slate-900 dark:text-white">{lastQueryMs.toFixed(1)} ms</strong>
-            </span>
-          )}
+          {/* Reset button when non-default */}
           {activeCount > 0 && (
             <button
               type="button"
               onClick={resetAll}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold text-[#C81E1E] dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#C81E1E] dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Limpiar filtros
+              Restablecer filtros
             </button>
           )}
         </div>
+
+        {/* Subtle single-line preliminary note when 2025 is selected */}
+        {filters.include2025 && (
+          <p className="flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300/90 pl-0.5">
+            <Info className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>Nota: 2025 corresponde a un corte preliminar del ONSV (año incompleto).</span>
+          </p>
+        )}
       </div>
 
-      {/* Collapsible Filter Controls */}
-      {!collapsed && (
-        <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-          {/* Mobile Year Pills */}
-          <div className="flex md:hidden flex-wrap items-center gap-1.5 mb-3">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-1">
-              Años:
-            </span>
-            {visibleYears.map(({ anio, es_preliminar }) => {
-              const active = filters.anios.includes(anio);
-              return (
-                <button
-                  key={anio}
-                  type="button"
-                  onClick={() => toggleYear(anio)}
-                  className={`px-2 py-0.5 rounded-md text-xs font-mono font-medium border ${
-                    active
-                      ? 'bg-[#0F4C81] dark:bg-sky-600 text-white border-[#0F4C81]'
-                      : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  {anio}
-                  {es_preliminar ? '*' : ''}
-                </button>
-              );
-            })}
-          </div>
+      {/* Row 2: 4 Spacious Primary Filters + "+ Más filtros" */}
+      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <MultiSelect
+            label="Macroregión"
+            options={catalog.macroregiones}
+            selected={filters.macroregiones}
+            onChange={handleMacroChange}
+          />
+          <MultiSelect
+            label="Departamento"
+            options={availableDeptos}
+            selected={filters.departamentos}
+            onChange={(next) => onChange({ ...filters, departamentos: next })}
+            searchable
+          />
+          <MultiSelect
+            label="Tipo de Siniestro"
+            options={catalog.gruposSiniestro}
+            selected={filters.gruposSiniestro}
+            onChange={(next) => onChange({ ...filters, gruposSiniestro: next })}
+          />
+          <MultiSelect
+            label="Zona"
+            options={catalog.zonas}
+            selected={filters.zonas}
+            onChange={(next) => onChange({ ...filters, zonas: next })}
+          />
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
-            <MultiSelect
-              label="Macroregión"
-              options={catalog.macroregiones}
-              selected={filters.macroregiones}
-              onChange={handleMacroChange}
-            />
-            <MultiSelect
-              label="Departamento"
-              options={availableDeptos}
-              selected={filters.departamentos}
-              onChange={(next) => onChange({ ...filters, departamentos: next })}
-              searchable
-            />
-            <MultiSelect
-              label="Grupo Siniestro"
-              options={catalog.gruposSiniestro}
-              selected={filters.gruposSiniestro}
-              onChange={handleGrupoChange}
-            />
-            <MultiSelect
-              label="Clase Siniestro"
-              options={availableClases}
-              selected={filters.clasesSiniestro}
-              onChange={(next) => onChange({ ...filters, clasesSiniestro: next })}
-              searchable
-            />
-            <MultiSelect
-              label="Zona"
-              options={catalog.zonas}
-              selected={filters.zonas}
-              onChange={(next) => onChange({ ...filters, zonas: next })}
-            />
+        {/* Toggle for Advanced Filters + Active Chips */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => setShowMore((s) => !s)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0F4C81] dark:hover:text-sky-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors"
+          >
+            {showMore ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+            <span>{showMore ? 'Ocultar filtros avanzados' : 'Más filtros'}</span>
+            {advancedCount > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#0F4C81] dark:bg-sky-500 text-white text-[10px] font-mono">
+                {advancedCount}
+              </span>
+            )}
+          </button>
+
+          {chips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {chips.map((chip) => (
+                <span
+                  key={chip.key}
+                  className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[#0F4C81]/10 dark:bg-sky-500/15 text-[#0F4C81] dark:text-sky-300 border border-[#0F4C81]/20 dark:border-sky-500/30"
+                >
+                  {chip.label}
+                  <button
+                    type="button"
+                    onClick={chip.onRemove}
+                    aria-label={`Quitar filtro ${chip.label}`}
+                    className="p-0.5 rounded-full hover:bg-[#0F4C81]/15 dark:hover:bg-sky-500/30"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Collapsible Advanced Filters Row */}
+        {showMore && (
+          <div className="pt-3 border-t border-dashed border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <MultiSelect
               label="Red Vial"
               options={catalog.redesViales}
@@ -275,38 +306,15 @@ export function FilterBar({ catalog, filters, onChange, lastQueryMs }: FilterBar
               onChange={(next) => onChange({ ...filters, redesViales: next })}
             />
             <MultiSelect
-              label="Categoría Vehículo"
+              label="Categoría de Vehículo"
               options={catalog.categoriasVehiculo}
               selected={filters.categoriasVehiculo}
               onChange={(next) => onChange({ ...filters, categoriasVehiculo: next })}
-              tooltip="Regla Anti-Fan-Trap: Al filtrar por categoría de vehículo sobre siniestros/fallecidos, DuckDB ejecuta un predicado EXISTS sobre fact_vehiculos para evitar duplicar fallecidos cuando participan varios vehículos en el mismo siniestro."
+              tooltip="Filtra siniestros donde participó al menos un vehículo de la categoría elegida (sin duplicar el conteo de fallecidos cuando intervienen varios vehículos)."
             />
           </div>
-        </div>
-      )}
-
-      {/* Active Filter Chips */}
-      {chips.length > 0 && (
-        <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-slate-400 mr-1">Activos:</span>
-          {chips.map((chip) => (
-            <span
-              key={chip.key}
-              className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[#0F4C81]/10 dark:bg-sky-500/15 text-[#0F4C81] dark:text-sky-300 border border-[#0F4C81]/20 dark:border-sky-500/30"
-            >
-              {chip.label}
-              <button
-                type="button"
-                onClick={chip.onRemove}
-                aria-label={`Quitar filtro ${chip.label}`}
-                className="p-0.5 rounded-full hover:bg-[#0F4C81]/15 dark:hover:bg-sky-500/30"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }
